@@ -119,6 +119,7 @@ Bump `version` in both `public/manifest.json` and `firefox/manifest.json` first.
 
 - Animals, engine and page design: [ascii-animals](https://github.com/DesignerStephen1/ascii-animals) by DesignerStephen1, MIT licence
 - Engine and renderer originally from [ascii-sharks](https://github.com/stackedlol/ascii-sharks)
+- Some nature scenes inspired by [ascii-magic-art](https://github.com/kailashsr38/ascii-magic-art)
 - The Dia logo and search box style come from the original project's design concept. This extension isn't affiliated with Dia, The Browser Company or Zen.
 
 GNU licence: see `LICENSE`.
