@@ -28,6 +28,12 @@ export function mountGreeting(fallback: string) {
   };
   update();
   setInterval(update, 60_000);
+  // Changed in another tab: show it here too.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== NAME_KEY) return;
+    name = e.newValue ?? fallback;
+    update();
+  });
 
   el.title = "Double-click to change your name";
   el.addEventListener("dblclick", () => {

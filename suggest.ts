@@ -301,6 +301,16 @@ export function mountSuggestions() {
           items = [];
           render();
         }
+      } else if ((e.key === "ArrowRight" || e.key === "Tab") && sel >= 0 && !fill && items[sel]) {
+        // Picked with the arrow keys: Right (or Tab) puts that suggestion in the box to keep editing.
+        e.preventDefault();
+        const text = fillText(items[sel]);
+        prompt.value = text;
+        prompt.setSelectionRange(text.length, text.length);
+        // Treated like an edit, so nothing gets filled in after it; the input event resizes the box
+        // and looks up suggestions for the new text.
+        deleting = true;
+        prompt.dispatchEvent(new Event("input", { bubbles: true }));
       } else if ((e.key === "ArrowRight" || e.key === "End" || e.key === "Tab") && fill) {
         // Accept the filled-in text as typed.
         if (e.key === "Tab") e.preventDefault();

@@ -503,21 +503,23 @@ svg { display: block; }
   .glass, .choices .thumb, .choices button, .send, .pill, .icon-btn { transition: none; }
 }
 
-/* New-tab mode: the animal picker and Tweaks stay hidden until the pointer comes near them. */
-.top-bar, .tweaks-open, .tweaks {
+/* New-tab mode: the list, its button and Tweaks stay hidden until the pointer comes near them. */
+.top-bar, .tweaks-open, .tweaks, .gallery-open {
   opacity: 0;
   transition: opacity 0.25s ease;
 }
 .top-bar:hover, .top-bar:focus-within,
 .tweaks-open:hover, .tweaks-open:focus-visible,
+.gallery-open:hover, .gallery-open:focus-visible,
 .tweaks:hover, .tweaks:focus-within { opacity: 1; }
 /* Invisible margins around each, so they appear as the pointer approaches rather than only on top of them. */
-.top-bar::before, .tweaks-open::before {
+.top-bar::before, .tweaks-open::before, .gallery-open::before {
   content: "";
   position: absolute;
   inset: -18px -40px -30px;
 }
 .tweaks-open::before { inset: -16px -16px -40px -60px; }
+.gallery-open::before { inset: -16px -60px -40px -16px; }
 
 /* Suggestions under the search box: history matches and search suggestions. */
 .suggestions { list-style: none; margin: -8px -4px -6px -8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -542,3 +544,96 @@ svg { display: block; }
   border-radius: 12px; outline: none;
 }
 .greeting-input::placeholder { color: rgba(255, 255, 255, 0.35); }
+
+/* ── scenes ──────────────────────────────────────────────────── */
+
+/* The scenes' canvas sits where the animals' does; only one shows. */
+canvas.scene { position: fixed; inset: 0; }
+canvas[hidden] { display: none; }
+/* Cycling: a quick fade between one item and the next. */
+canvas { transition: opacity 0.35s ease; }
+.swapping canvas { opacity: 0; }
+
+/*
+ * Over a scene (bright skies, white houses, tulip fields) the search box gets a dark frosted
+ * backing and the greeting a dark halo, so the text stays legible whatever is behind it.
+ */
+.scene-on .composer { background-color: rgba(8, 10, 16, 0.66); }
+.scene-on .composer textarea::placeholder { color: #a4a4a4; }
+.scene-on .greeting { text-shadow: 0 0 3px rgba(0, 0, 0, 1), 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.9), 0 0 32px rgba(0, 0, 0, 0.75); }
+.scene-on .tweaks, .scene-on .tweaks-open, .scene-on .gallery-open { background-color: rgba(10, 12, 20, 0.72); }
+
+/* ── the list of animals and scenes (top left) ───────────────── */
+
+.gallery { left: 16px; right: auto; width: 272px; }
+.gallery-open {
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  max-width: calc(50vw - 40px);
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-soft);
+  cursor: pointer;
+  white-space: nowrap;
+  --blur: 10px;
+}
+.gallery-open[hidden] { display: none; }
+[data-theme="dark"] .gallery-open { background-color: rgba(10, 12, 20, 0.55); }
+.liquid .gallery-open { backdrop-filter: blur(var(--blur)) saturate(180%); }
+.gallery-open:hover { color: var(--text); }
+.gallery-open span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.gallery .dot, .gallery-open .dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--swatch) 50%, white), var(--swatch) 70%);
+}
+.gallery-note { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
+.gallery-list { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.gallery-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  color: var(--text-soft);
+  cursor: pointer;
+  user-select: none;
+}
+.gallery-item:hover { background: var(--chip-hover); color: var(--text); }
+.gallery-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.gallery-item[aria-selected="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.gallery-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+/* "Include in the cycle": a small round tick, not the panel's toggle switch. */
+.gallery input.gallery-tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--chip-edge);
+  background: transparent;
+  opacity: 0.55;
+}
+.gallery input.gallery-tick::after { content: none; }
+.gallery input.gallery-tick:checked {
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+  border-color: var(--accent);
+}
+.gallery.cycling input.gallery-tick { opacity: 1; }
+.gallery-item:hover input.gallery-tick { opacity: 1; }
+
+/* Phones: the list's button sits bottom left (Tweaks is bottom right), and the list opens as a sheet. */
+@media (max-width: 720px) {
+  .gallery-open { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; }
+  .gallery { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; max-height: 70vh; }
+  /* One sheet at a time: Tweaks steps aside while the list is open. */
+  .gallery:not([hidden]) ~ .tweaks, .gallery:not([hidden]) ~ .tweaks-open { display: none; }
+}

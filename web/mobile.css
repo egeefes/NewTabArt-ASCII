@@ -6,7 +6,7 @@ html, body { overscroll-behavior: none; }
    Safari's toolbar moves (each change made the page rebuild its canvases). */
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
 
-/* Touch screens can't hover, so the animal picker and Tweaks button stay visible there. */
+/* Touch screens can't hover, so the list and Tweaks buttons (and the panels, when open) stay visible there. */
 @media (hover: none) {
-  .top-bar, .tweaks-open { opacity: 1; }
+  .gallery-open, .tweaks-open, .tweaks { opacity: 1; }
 }

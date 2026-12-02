@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ASCII Animals New Tab",
-  "version": "1.31.0",
-  "description": "ASCII animals drift across your new tab, behind a search box with suggestions from your history and Google.",
+  "version": "1.32.1",
+  "description": "ASCII animals and animated ASCII scenes behind your new tab's search box, with suggestions from your history and Google.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },

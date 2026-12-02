@@ -39,6 +39,8 @@ export class AnimalEngine {
   private resizeObserver: ResizeObserver;
   private intersectionObserver: IntersectionObserver;
   private disposed = false;
+  /** Stopped while something else (a scene) is on screen. */
+  private paused = false;
 
   /**
    * count pins the population; tuning overrides any of the animal's defaults. ignoreReducedMotion
@@ -102,6 +104,20 @@ export class AnimalEngine {
     window.removeEventListener("pointerdown", this.onPointerDown);
   }
 
+  /** Stop (true) while something else is on screen, or carry on (false), filling the screen afresh. */
+  setPaused(paused: boolean) {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (paused) {
+      cancelAnimationFrame(this.raf);
+      return;
+    }
+    // The canvas may have been hidden, and the window resized meanwhile.
+    this.lastSize = "";
+    this.resize();
+    this.schedule();
+  }
+
   /** Swap in another animal with its own defaults (plus any overrides); the screen fills with it at once. */
   setAnimal(animal: AnimalKey | Animal<any>, tuning?: Partial<Tuning>) {
     this.animal = resolve(animal);
@@ -132,7 +148,7 @@ export class AnimalEngine {
 
   private resize() {
     const rect = this.canvas.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return;
+    if (this.paused || rect.width < 1 || rect.height < 1) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     // Skip size reports that change nothing (iPhone Safari sends many while its toolbar moves):
     // each real resize reallocates the canvases, which is expensive.
@@ -146,7 +162,7 @@ export class AnimalEngine {
 
   private schedule() {
     cancelAnimationFrame(this.raf);
-    if (this.disposed || !this.visible || this.still) return;
+    if (this.disposed || this.paused || !this.visible || this.still) return;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -195,6 +211,7 @@ export class AnimalEngine {
 
   /** Reduced motion: let the animals spread out, then show a single frame. */
   private drawStill() {
+    if (this.paused) return;
     if (this.flock.time < 4) {
       for (let i = 0; i < 240; i++) this.flock.step(STEP);
     }
@@ -212,7 +229,7 @@ export class AnimalEngine {
 
   private onPointerDown = (e: PointerEvent) => {
     // Only clicks that land on the canvas itself, not on UI floating above it.
-    if (this.still || e.target !== this.canvas) return;
+    if (this.still || this.paused || e.target !== this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
     this.flock.startle(e.clientX - rect.left, e.clientY - rect.top);
   };

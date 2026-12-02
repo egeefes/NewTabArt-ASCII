@@ -22,8 +22,9 @@ if (target === "firefox") {
   // of Dia's redirect: one that moves the cursor from the address bar into the page.
   copyFileSync("firefox/manifest.json", `${out}/manifest.json`);
   copyFileSync("firefox/background.js", `${out}/background.js`);
-  // The Firefox version has no icons or README.
+  // The Firefox version has no icons, README or logo.
   rmSync(`${out}/icons`, { recursive: true, force: true });
   rmSync(`${out}/README.md`, { force: true });
+  rmSync(`${out}/dia-logo.png`, { force: true });
 }
 console.log(`Built ${out}/`);

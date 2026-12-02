@@ -1,12 +1,11 @@
 /* Web pages only: show the hidden animal picker and Tweaks button for a few seconds when the page
    opens, so visitors know they're there, and a one-time hint on a first visit. */
-.peek .top-bar, .peek .tweaks-open { opacity: 1; }
+.peek .gallery-open, .peek .tweaks-open { opacity: 1; }
 
 .hint {
   position: fixed;
-  top: 76px;
-  left: 50%;
-  translate: -50% 0;
+  top: 62px;
+  left: 16px;
   z-index: 10;
   padding: 8px 14px;
   border-radius: 999px;
@@ -21,5 +20,5 @@
   opacity: 0;
   transition: opacity 0.4s ease, translate 0.4s ease;
 }
-.hint.show { opacity: 1; translate: -50% 4px; }
+.hint.show { opacity: 1; translate: 0 4px; }
 .hint::before { content: "↑ "; }
