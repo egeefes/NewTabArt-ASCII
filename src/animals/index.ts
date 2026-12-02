@@ -1,4 +1,5 @@
 import type { Animal } from "../flock";
+import { agartha } from "./agartha";
 import { bees } from "./bees";
 import { butterflies } from "./butterflies";
 import { cats } from "./cats";
@@ -22,6 +23,7 @@ export const ANIMALS = {
   crabs,
   dachshunds,
   cats,
+  agartha,
 } satisfies Record<string, Animal<any>>;
 
 export type AnimalKey = keyof typeof ANIMALS;

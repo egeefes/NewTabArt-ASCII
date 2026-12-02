@@ -1,0 +1,19 @@
+/* Only the WOFF2 files, so the single-file page stays small. */
+@font-face {
+  font-family: "Geist Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url(../node_modules/@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Geist Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url(../node_modules/@fontsource/geist-sans/files/geist-sans-latin-500-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-weight: 600;
+  font-display: swap;
+  src: url(../node_modules/@fontsource/geist-mono/files/geist-mono-latin-600-normal.woff2) format("woff2");
+}

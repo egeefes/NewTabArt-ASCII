@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ASCII Animals · Search</title>
+    <meta name="description" content="ASCII animals drifting across the screen. Search the web with ASCII animals drifting behind the box." />
+    <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACy0lEQVR4nLxXS2sUQRCuGhZkdUHd7JhN3IBBo+buKSiCBx+oFz148OQLEUnAx8+IiCIiaLzqIQqCj5NHvehFkJhV8RETE91g8LC6XracqZme6e7p2Z3MZrYO+fLN11XdU1091ZsDzUp92wkRAYgAHCQH0YBp9dr3dyjPFxDbmZg0IUu+OD+NwQJKfdvIX7A3yoBZ6IsLVcy5C+D0gD+oi8gZ6OkdIvD3TOwVSHsoYxa65WWgCSITro1PVmH8wXvngXiu6oIn1UU8k265BIOHFIr+dpl0wZPqIEXUdSxu2CwXp2JXHn5kvHRkC6SxJP6WlxaS0qPycOVmvVN/XG8PxmQgPLmHLjxhfHz1oFHXzTzeHN9SVxYtJPVN4nUdo+PN8XPRhwi3nn5SgrycBkVvHRShODDMXI9z9sCmiL8VVq92RGJMHU/Qqb+WgZa+MDL2ivHFtR3KeOE/MvYaWk+uZwzia6CdrZSfnwGxtx62s61HHzFWJw/zeMHbTy7PI9cAyVXdhOVY6vFqBkQ/8h6e3lvhPJy4Psv8w+caY212jrH+4yvjl5lvjDuPx2XA5r93Ryte/GARovu6Rej3xqbUIkX/XjFDMsdHzgCB0qdFp3T4xGg/466LbyCNCf/gDqLFD08BadtAy6/uOGsXHwtryxRcJCUnl5+6Mc9cr4Gp+/tZn5nz9IH+MvPhY8+Y25WNjEODXg3cOV82xucPkdefEQIECnichf3fzOPGR+Oj9CXEECeeL7Cj6AHCpu7tUy+c0hu5XOi7L79V/ES8k3t6lXmAvwNNUz+Pt2T9Prk/ri6U/P8A1Ks0wpmbP1m6fc426spZTelvkf958DIR7dfBymP0Tv0xX+ih8GIjDqrhjTLSuZTya4oUfiz8+3sXeKP+C7VTANBN7hr/MGn8WcLIHmXMG/Wl8MepbKvy6wiU226kfKET/d/f38qc/wEAAP//K99vsgAAAAZJREFUAwA6TIHTbTYtawAAAABJRU5ErkJggg==" />
+    <style>html, body { background: #000; margin: 0; }</style>
+  </head>
+  <body>
+    <canvas aria-hidden="true"></canvas>
+
+    <!-- Displacement map for the liquid-glass refraction (off unless Refraction is raised in Tweaks). -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.007 0.011" numOctaves="2" seed="11" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="40" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+
+    <div class="top-bar">
+      <div class="choices glass" role="radiogroup" aria-label="Animal"></div>
+    </div>
+
+    <main class="stage">
+      <!-- Dia's mark, cut out of a screenshot (a concept redesign, not affiliated with Dia). -->
+      <div class="masthead">
+        <h1 class="greeting">Hello</h1>
+      </div>
+      <form class="composer glass" autocomplete="off">
+        <div class="composer-field">
+          <svg class="composer-search" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m15.5 15.5 5 5" />
+          </svg>
+          <textarea name="prompt" rows="1" placeholder="Search Google or type a web address" aria-label="Search Google or type a web address"></textarea>
+        </div>
+        <div class="composer-bar">
+          <div class="tools">
+            <button type="submit" class="send" aria-label="Send" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </form>
+    </main>
+
+    <script type="module" src="./search.ts"></script>
+  </body>
+</html>

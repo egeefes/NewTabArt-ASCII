@@ -68,6 +68,21 @@ export function mountComposer() {
   const prompt = form.querySelector("textarea")!;
   const send = form.querySelector<HTMLButtonElement>(".send")!;
 
+  // Typing anywhere on the page goes into the box. Otherwise, once the cursor has left it (say,
+  // after clicking the animals), Firefox opens its own find bar on the first key you press.
+  // Only plain typing: shortcuts and keys meant for other controls (Tweaks) are left alone.
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active && (active.closest("input, textarea, select, [contenteditable]") || active.closest(".tweaks"))) return;
+      // Focusing during keydown lets this same key land in the box.
+      prompt.focus();
+    },
+    true,
+  );
+
   function fit() {
     prompt.style.height = "auto";
     prompt.style.height = `${prompt.scrollHeight}px`;

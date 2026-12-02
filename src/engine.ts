@@ -30,11 +30,22 @@ export class AnimalEngine {
   private acc = 0;
   private visible = true;
   private reducedMotion: MediaQueryList;
+  private ignoreReducedMotion = false;
+  private sturdy = false;
+  /** Show a still frame instead of animating? */
+  private get still() {
+    return !this.ignoreReducedMotion && this.reducedMotion.matches;
+  }
   private resizeObserver: ResizeObserver;
   private intersectionObserver: IntersectionObserver;
   private disposed = false;
 
-  /** count pins the population; tuning overrides any of the animal's defaults. */
+  /**
+   * count pins the population; tuning overrides any of the animal's defaults. ignoreReducedMotion
+   * keeps animating even when the device asks for reduced motion (otherwise it shows a still frame).
+   * sturdy turns on fixes for iPhone Safari: the animation survives a failed frame and false
+   * "off screen" reports, and size reports that change nothing are skipped.
+   */
   constructor(
     private canvas: HTMLCanvasElement,
     {
@@ -42,8 +53,12 @@ export class AnimalEngine {
       count,
       theme = "light",
       tuning,
-    }: { animal?: AnimalKey | Animal<any>; count?: number; theme?: Theme; tuning?: Partial<Tuning> } = {},
+      ignoreReducedMotion = false,
+      sturdy = false,
+    }: { animal?: AnimalKey | Animal<any>; count?: number; theme?: Theme; tuning?: Partial<Tuning>; ignoreReducedMotion?: boolean; sturdy?: boolean } = {},
   ) {
+    this.ignoreReducedMotion = ignoreReducedMotion;
+    this.sturdy = sturdy;
     this.count = count;
     this.animal = resolve(animal);
     this.tuning = { ...this.animal.defaults, ...tuning } as Tuning;
@@ -56,8 +71,13 @@ export class AnimalEngine {
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas);
+    // Pause only when the canvas is really out of view (scrolled away in a longer page). iPhone Safari
+    // can briefly report a full-screen canvas as not intersecting while its toolbars move, and an
+    // animation stopped then never restarted, so a full-screen canvas always counts as visible.
+    // (Hidden tabs pause anyway: browsers stop animation frames for them.)
     this.intersectionObserver = new IntersectionObserver(([entry]) => {
-      this.visible = entry.isIntersecting;
+      const fullScreen = this.sturdy && entry.boundingClientRect.width >= window.innerWidth - 1;
+      this.visible = entry.isIntersecting || fullScreen;
       this.schedule();
     });
     this.intersectionObserver.observe(canvas);
@@ -68,7 +88,7 @@ export class AnimalEngine {
     this.resize();
     // Canvas text can't trigger a webfont load; once the mono face is in, redraw.
     document.fonts?.load(`600 16px ${getComputedStyle(canvas).fontFamily}`).then(() => {
-      if (!this.disposed && this.reducedMotion.matches) this.drawStill();
+      if (!this.disposed && this.still) this.drawStill();
     });
     this.schedule();
   }
@@ -88,57 +108,90 @@ export class AnimalEngine {
     this.tuning = { ...this.animal.defaults, ...tuning } as Tuning;
     this.flock = new Flock(this.animal, this.tuning, this.count);
     this.renderer.setAnimal(this.animal, this.tuning);
+    // The new flock doesn't know the screen size yet, so this resize must run even if the size is unchanged.
+    this.lastSize = "";
     this.resize();
   }
 
   set(key: string, value: number | boolean) {
     this.tuning[key] = value;
-    if (key === "detail") this.resize();
+    if (key === "detail") {
+      this.lastSize = "";
+      this.resize();
+    }
     else if (key === "hueShift" || key === "grid") this.renderer.restyle();
-    if (this.reducedMotion.matches) this.drawStill();
+    if (this.still) this.drawStill();
   }
 
   setTheme(theme: Theme) {
     this.renderer.setTheme(theme);
-    if (this.reducedMotion.matches) this.drawStill();
+    if (this.still) this.drawStill();
   }
+
+  private lastSize = "";
 
   private resize() {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Skip size reports that change nothing (iPhone Safari sends many while its toolbar moves):
+    // each real resize reallocates the canvases, which is expensive.
+    const size = `${Math.round(rect.width)}x${Math.round(rect.height)}@${dpr}`;
+    if (this.sturdy && size === this.lastSize) return;
+    this.lastSize = size;
     this.renderer.resize(rect.width, rect.height, dpr);
     this.flock.resize(rect.width, rect.height);
-    if (this.reducedMotion.matches) this.drawStill();
+    if (this.still) this.drawStill();
   }
 
   private schedule() {
     cancelAnimationFrame(this.raf);
-    if (this.disposed || !this.visible || this.reducedMotion.matches) return;
+    if (this.disposed || !this.visible || this.still) return;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
 
-  private frame = (now: number) => {
+  private frame = (stamp: number) => {
     const interval = 1000 / FPS;
+    // Sturdy: read the clock directly. The timestamp a browser hands each frame can trail
+    // performance.now() (Safari, Firefox) or be rounded off by privacy settings (Firefox), which
+    // could leave the loop skipping frames.
+    const now = this.sturdy ? performance.now() : stamp;
+    if (this.sturdy && now < this.last) this.last = now;
     // Skip display refreshes until a frame is due (2ms early is fine: refreshes aren't perfectly even).
-    if (now - this.last < interval - 2) {
+    // Sturdy: never skip more than 4 in a row, so even a stuck clock can't stall the animation.
+    if (now - this.last < interval - 2 && !(this.sturdy && this.skipped >= 4)) {
+      this.skipped++;
       this.raf = requestAnimationFrame(this.frame);
       return;
     }
-    const dt = Math.min(0.15, (now - this.last) / 1000);
+    // Forced through with a stuck clock: count it as one frame's worth of time, so things still move.
+    const forced = this.skipped >= 4 && now - this.last < interval - 2;
+    this.skipped = 0;
+    // Sturdy: queue the next frame first, so one bad frame can't stop the animation for good.
+    if (this.sturdy) this.raf = requestAnimationFrame(this.frame);
+    const dt = forced ? interval / 1000 : Math.min(0.15, Math.max(0, now - this.last) / 1000);
     this.last = now;
     this.acc += dt;
-    let steps = 0;
-    while (this.acc >= STEP && steps < MAX_STEPS) {
-      this.flock.step(STEP);
-      this.acc -= STEP;
-      steps++;
+    try {
+      let steps = 0;
+      while (this.acc >= STEP && steps < MAX_STEPS) {
+        this.flock.step(STEP);
+        this.acc -= STEP;
+        steps++;
+      }
+      if (steps === MAX_STEPS) this.acc = 0;
+      this.renderer.render(this.flock, dt);
+    } catch (err) {
+      if (!this.sturdy) throw err;
+      this.acc = 0;
+      if (!this.reported) console.error("[ascii-animals] frame failed", err);
+      this.reported = true;
     }
-    if (steps === MAX_STEPS) this.acc = 0;
-    this.renderer.render(this.flock, dt);
-    this.raf = requestAnimationFrame(this.frame);
+    if (!this.sturdy) this.raf = requestAnimationFrame(this.frame);
   };
+  private reported = false;
+  private skipped = 0;
 
   /** Reduced motion: let the animals spread out, then show a single frame. */
   private drawStill() {
@@ -149,7 +202,7 @@ export class AnimalEngine {
   }
 
   private onMotionPreference = () => {
-    if (this.reducedMotion.matches) {
+    if (this.still) {
       cancelAnimationFrame(this.raf);
       this.drawStill();
     } else {
@@ -159,7 +212,7 @@ export class AnimalEngine {
 
   private onPointerDown = (e: PointerEvent) => {
     // Only clicks that land on the canvas itself, not on UI floating above it.
-    if (this.reducedMotion.matches || e.target !== this.canvas) return;
+    if (this.still || e.target !== this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
     this.flock.startle(e.clientX - rect.left, e.clientY - rect.top);
   };

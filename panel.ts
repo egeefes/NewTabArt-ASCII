@@ -44,7 +44,18 @@ interface Toggle {
   set(v: boolean): void;
 }
 
-export type Control = Range | Toggle;
+/** A row of buttons; stores the picked option's index. */
+interface Choice {
+  kind: "choice";
+  label: string;
+  hint?: string;
+  choices: string[];
+  def: number;
+  get(): number;
+  set(v: number): void;
+}
+
+export type Control = Range | Toggle | Choice;
 
 type Knobs = Record<string, number | boolean>;
 
@@ -58,6 +69,7 @@ export interface Tunable<T extends Knobs> {
 export interface ControlKit<T extends Knobs> {
   knob(key: keyof T, label: string, min: number, max: number, step: number, hint?: string): Range;
   toggle(key: keyof T, label: string, hint?: string): Toggle;
+  choice(key: keyof T, label: string, choices: string[], hint?: string): Choice;
 }
 
 const OPEN_KEY = "ascii-animals:tweaks-open";
@@ -147,6 +159,12 @@ export function mountTweakPanel<T extends Knobs>(
       get: () => t[key] as boolean,
       set: (v) => engine.set(key, v as T[typeof key]),
     }),
+    choice: (key, label, choices, hint) => ({
+      kind: "choice", label, choices, hint,
+      def: defaults[key] as number,
+      get: () => t[key] as number,
+      set: (v) => engine.set(key, v as T[typeof key]),
+    }),
   };
   const pane = <K extends keyof Glass>(key: K, label: string, min: number, max: number, step: number, hint: string): Range => ({
     kind: "range", label, min, max, step, hint,
@@ -214,6 +232,8 @@ export function mountTweakPanel<T extends Knobs>(
   const hideTip = () => (tip.hidden = true);
 
   for (const [name, controls] of sections) {
+    // A scene can hide all of a group's settings; skip the empty heading.
+    if (controls.length === 0) continue;
     const section = el("section", "tweaks-group");
     section.append(el("h3", "", name));
     for (const c of controls) {
@@ -223,7 +243,32 @@ export function mountTweakPanel<T extends Knobs>(
       row.addEventListener("pointerleave", hideTip);
       row.addEventListener("focusin", () => showTip(row, c.hint));
       row.addEventListener("focusout", hideTip);
-      if (c.kind === "toggle") {
+      if (c.kind === "choice") {
+        const buttons = el("div", "tweaks-choices");
+        buttons.setAttribute("role", "radiogroup");
+        buttons.setAttribute("aria-label", c.label);
+        const items = c.choices.map((name, i) => {
+          const b = el("button", "tweaks-choice", name);
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.addEventListener("click", (e) => {
+            e.preventDefault();
+            c.set(i);
+            refreshAll();
+            save();
+          });
+          buttons.append(b);
+          return b;
+        });
+        refreshers.push(() => items.forEach((b, i) => b.setAttribute("aria-checked", String(c.get() === i))));
+        label.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          c.set(c.def);
+          refreshAll();
+          save();
+        });
+        row.append(label, buttons);
+      } else if (c.kind === "toggle") {
         const box = el("input");
         box.type = "checkbox";
         box.addEventListener("change", () => {

@@ -27,7 +27,9 @@ try {
 let animal: AnimalKey = isAnimal(params.get("animal")) ? (params.get("animal") as AnimalKey) : isAnimal(saved) ? saved : "butterflies";
 
 // Dark mode only: every animal is tuned to glow on black.
-const engine = new AnimalEngine(document.querySelector("canvas")!, { animal, count, theme: "dark" });
+// Sturdy: the animation keeps going through browser hiccups (Firefox on Windows and iPhone Safari
+// could stop it about a second in).
+const engine = new AnimalEngine(document.querySelector("canvas")!, { animal, count, theme: "dark", sturdy: true });
 
 // ── tweak panel: shared Movement and Look knobs around the animal's own ──
 
@@ -40,6 +42,7 @@ function controlsFor(key: AnimalKey) {
   return (kit: ControlKit<Tuning>): [string, Control[]][] => {
     const build = (spec: KnobSpec): Control => {
       if ("toggle" in spec) return kit.toggle(spec.key, spec.label, spec.hint);
+      if ("choices" in spec) return kit.choice(spec.key, spec.label, spec.choices, spec.hint);
       const knob = kit.knob(spec.key, spec.label, spec.min, spec.max, spec.step, spec.hint);
       const when = spec.disabledWhen;
       return when ? { ...knob, disabled: () => Boolean(engine.tuning[when]) } : knob;

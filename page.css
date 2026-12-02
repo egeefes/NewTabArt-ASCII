@@ -178,7 +178,7 @@ svg { display: block; }
 /*
  * Dia's dome as glass: whatever swims behind it blurs (and, in Chromium, refracts) through, cut to
  * the logo's exact shape by using the logo itself as the mask, with its brushed texture laid over
- * at partial strength.
+ * at partial strength. Only the Chromium extension shows it (see scripts/no-logo.mjs).
  */
 .logo {
   --logo-texture: 0.62;
@@ -199,6 +199,7 @@ svg { display: block; }
   background: url(./public/dia-logo.png) center / contain no-repeat;
   opacity: var(--logo-texture);
 }
+/* end logo */
 .greeting {
   margin: 0;
   white-space: nowrap;
@@ -388,6 +389,20 @@ svg { display: block; }
 .tweaks-tip small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
 .tweaks-value { font: 600 11px "Geist Mono", ui-monospace, monospace; color: var(--text); }
 .tweaks-row input[type="range"] { grid-column: 1 / -1; }
+/* A choice: a row of small buttons under the label. */
+.tweaks-choices { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tweaks-choice {
+  flex: 1 1 auto;
+  padding: 4px 8px;
+  border: 1px solid var(--chip-edge);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  font: 500 12px -apple-system, BlinkMacSystemFont, "Geist Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+.tweaks-choice:hover { color: var(--text); }
+.tweaks-choice[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tweaks input[type="range"] {
   -webkit-appearance: none;
   appearance: none;

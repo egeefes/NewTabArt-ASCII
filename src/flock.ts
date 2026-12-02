@@ -85,10 +85,14 @@ export const SHARED_TUNING = {
 export type SharedTuning = typeof SHARED_TUNING;
 export type Tuning = SharedTuning & Record<string, number | boolean>;
 
-/** A slider (or, with toggle, a switch) in the tweak panel; hint explains it in a tooltip. */
+/**
+ * A slider (or, with toggle, a switch; with choices, a row of buttons storing the picked index) in
+ * the tweak panel; hint explains it in a tooltip.
+ */
 export type KnobSpec =
   | { key: string; label: string; min: number; max: number; step: number; hint: string; disabledWhen?: string }
-  | { key: string; label: string; toggle: true; hint: string };
+  | { key: string; label: string; toggle: true; hint: string }
+  | { key: string; label: string; choices: string[]; hint: string };
 
 export type ControlGroup = [title: string, knobs: KnobSpec[]];
 
@@ -155,6 +159,12 @@ export interface Animal<C extends Creature = Creature> {
   draw?(c: C, pen: Pen, flock: Flock<C>): void;
   /** Draw the whole flock at once instead, for animals drawn as a crowd. */
   drawAll?(flock: Flock<C>, pen: Pen): void;
+  /**
+   * A full-screen scene instead of (or behind) creatures: write one RGBA colour per character cell
+   * into img (cols × rows, row by row). The renderer scales it up into mosaic tiles, then draws
+   * whatever drawAll puts on top. Faster than drawing every cell as a character.
+   */
+  scene?(img: Uint8ClampedArray, cols: number, rows: number, flock: Flock<C>): void;
 }
 
 export interface WorldEvent {

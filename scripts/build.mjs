@@ -1,13 +1,20 @@
 // Builds the extension for one browser: `node scripts/build.mjs chrome` (Dia, Chrome, Edge, Arc…)
 // or `node scripts/build.mjs firefox`. Output goes to dist-<target>/.
-import { execSync } from "node:child_process";
-import { copyFileSync } from "node:fs";
+import { build } from "vite";
+import { copyFileSync, rmSync } from "node:fs";
+import { noLogo } from "./no-logo.mjs";
 
 const target = process.argv[2] ?? "chrome";
 if (!["chrome", "firefox"].includes(target)) throw new Error(`Unknown target "${target}" (use chrome or firefox)`);
 const out = `dist-${target}`;
 
-execSync(`npx vite build --base=./ --outDir ${out} --emptyOutDir`, { stdio: "inherit" });
+await build({
+  base: "./",
+  logLevel: "warn",
+  build: { outDir: out, emptyOutDir: true },
+  // Only the Chromium version shows the Dia logo.
+  plugins: target === "firefox" ? [noLogo()] : [],
+});
 for (const f of ["LICENSE", "README.md"]) copyFileSync(f, `${out}/${f}`);
 
 if (target === "firefox") {
@@ -15,5 +22,8 @@ if (target === "firefox") {
   // of Dia's redirect: one that moves the cursor from the address bar into the page.
   copyFileSync("firefox/manifest.json", `${out}/manifest.json`);
   copyFileSync("firefox/background.js", `${out}/background.js`);
+  // The Firefox version has no icons or README.
+  rmSync(`${out}/icons`, { recursive: true, force: true });
+  rmSync(`${out}/README.md`, { force: true });
 }
 console.log(`Built ${out}/`);

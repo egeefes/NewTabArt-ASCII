@@ -240,6 +240,11 @@ export class AsciiRenderer {
   private cellColor = new Uint32Array(0);
   private cellGlyph = new Uint16Array(0);
 
+  /** Scenes: one pixel per cell, scaled up; and the gaps between tiles drawn over it. */
+  private sceneCanvas: HTMLCanvasElement | null = null;
+  private sceneImage: ImageData | null = null;
+  private tileGaps: HTMLCanvasElement | null = null;
+
   constructor(private canvas: HTMLCanvasElement, public tuning: Tuning) {
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("2D canvas unavailable");
@@ -320,6 +325,38 @@ export class AsciiRenderer {
       this.cellGlyph = new Uint16Array(n);
     }
     this.paintBackground();
+    this.sceneImage = null;
+    this.tileGaps = null;
+  }
+
+  /** Paint a scene's colours, one per cell, scaled up to the screen as mosaic tiles. */
+  private drawScene(flock: Flock<any>) {
+    const { ctx, cols, rows, cw, ch, dpr } = this;
+    if (!this.sceneCanvas) this.sceneCanvas = document.createElement("canvas");
+    const sc = this.sceneCanvas;
+    if (!this.sceneImage || this.sceneImage.width !== cols || this.sceneImage.height !== rows) {
+      sc.width = cols;
+      sc.height = rows;
+      this.sceneImage = new ImageData(cols, rows);
+    }
+    const img = this.sceneImage;
+    flock.animal.scene!(img.data, cols, rows, flock);
+    sc.getContext("2d")!.putImageData(img, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sc, 0, 0, cols, rows, 0, 0, Math.round(cols * cw * dpr), Math.round(rows * ch * dpr));
+    ctx.imageSmoothingEnabled = true;
+    // Dark gaps between the tiles, drawn once per size.
+    if (!this.tileGaps) {
+      const g = document.createElement("canvas");
+      g.width = this.canvas.width;
+      g.height = this.canvas.height;
+      const gc = g.getContext("2d")!;
+      gc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintGrid(gc, this.width, this.height, cw, ch, dpr, "rgba(0,0,0,0.5)");
+      this.tileGaps = g;
+    }
+    ctx.drawImage(this.tileGaps, 0, 0);
   }
 
   private paintBackground() {
@@ -347,11 +384,15 @@ export class AsciiRenderer {
     if (animal.drawAll) animal.drawAll(flock, this.pen);
     else if (animal.draw) for (const c of flock.creatures) animal.draw(c, this.pen, flock);
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.bg, 0, 0);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    this.drawTrail(flock.time);
+    if (animal.scene) {
+      this.drawScene(flock);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    } else {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.bg, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.drawTrail(flock.time);
+    }
 
     ctx.font = `600 ${Math.round(ch * 0.74)}px ${this.fontFamily}`;
     ctx.textAlign = "center";

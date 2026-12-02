@@ -56,7 +56,7 @@ function fromHistory(q: string): Item[] {
 }
 
 let inflight: AbortController | null = null;
-async function fromGoogle(q: string): Promise<Item[]> {
+async function fromGoogleFetch(q: string): Promise<Item[]> {
   inflight?.abort();
   inflight = new AbortController();
   try {
@@ -67,6 +67,50 @@ async function fromGoogle(q: string): Promise<Item[]> {
     return [];
   }
 }
+
+/**
+ * A plain web page can't read Google's suggestions with fetch (Google doesn't allow it across sites),
+ * so outside an extension they're loaded JSONP-style: as a small script that calls back with the
+ * results. Only the "youtube" client format supports that; without ds=yt it still gives web
+ * suggestions. Each item is either a string or [text, ...].
+ */
+let jsonpSeq = 0;
+let jsonpScript: HTMLScriptElement | null = null;
+function fromGoogleJsonp(q: string): Promise<Item[]> {
+  jsonpScript?.remove();
+  const name = `__asciiSuggest${++jsonpSeq}`;
+  const w = window as any;
+  return new Promise((resolve) => {
+    const finish = (items: Item[]) => {
+      clearTimeout(timer);
+      delete w[name];
+      script.remove();
+      resolve(items);
+    };
+    const timer = setTimeout(() => finish([]), 3000);
+    w[name] = (data: any) => {
+      const list: any[] = Array.isArray(data?.[1]) ? data[1] : [];
+      finish(
+        list
+          .map((x) => (Array.isArray(x) ? x[0] : x))
+          .filter((x): x is string => typeof x === "string")
+          .map((x) => x.replace(/<\/?b>/g, ""))
+          .slice(0, 5)
+          .map((text) => ({ kind: "search" as const, text })),
+      );
+    };
+    const script = document.createElement("script");
+    const lang = (navigator.language || "en").split("-")[0];
+    script.src = `https://suggestqueries.google.com/complete/search?client=youtube&hl=${lang}&jsonp=${name}&callback=${name}&q=${encodeURIComponent(q)}`;
+    script.onerror = () => finish([]);
+    jsonpScript = script;
+    document.head.append(script);
+  });
+}
+
+/** In an extension, fetch (it has permission); on a plain web page, JSONP. */
+const inExtension = Boolean(c?.runtime?.id);
+const fromGoogle = (q: string) => (inExtension ? fromGoogleFetch(q) : fromGoogleJsonp(q));
 
 const display = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
