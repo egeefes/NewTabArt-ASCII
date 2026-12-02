@@ -1,6 +1,6 @@
 # ASCII Animals New Tab
 
-ASCII animals drift across your new tab, behind a Dia-style search box with suggestions from your history and Google.
+ASCII animals and scenic backgrounds drift across your new tab, behind a Dia-style search box with suggestions from your history and Google.
 
 A new-tab extension for Dia, other Chromium browsers, Firefox and Zen, built on [ascii-animals](https://github.com/DesignerStephen1/ascii-animals) by DesignerStephen1.
 
@@ -10,7 +10,7 @@ Try out the demo at: [egeefes.com/newtab](https://egeefes.com/newtab)
 
 ## What's on the page
 
-- **Seven animals to choose from:** butterflies, koi, jellyfish, dragonflies, frogs, cranes and crabs. Each one moves in its own way, and the ones farther away look smaller, move slower and fade into the background.
+- **Several animals and scenes to choose from:** butterflies, koi, jellyfish, dragonflies, frogs, cranes and crabs. Each one moves in its own way, and the ones farther away look smaller, move slower and fade into the background.
 - **Click** near the animals to startle them, or tap the koi pond to drop food.
 - **The animal picker** (top centre) and **Tweaks** (top right) stay hidden until your mouse moves near them. Tweaks lets you adjust speed, number of animals, colours and more, with settings saved for each animal.
 - **A greeting** that changes with the time of day. **Double-click it to change your name** (press Enter to save, Esc to cancel). Leave the name empty for no name.
